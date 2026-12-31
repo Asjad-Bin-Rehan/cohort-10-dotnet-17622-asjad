@@ -1,6 +1,26 @@
-@TaskManager.Api_HostAddress = http://localhost:5145
+@baseUrl = http://localhost:5145/api
+# Paste the accessToken from a login response here.
+@token = paste-access-token-here
 
-GET {{TaskManager.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Register a new user
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
 
-###
+{
+  "fullName": "Jane Doe",
+  "email": "jane@example.com",
+  "password": "Passw0rd!"
+}
+
+### Log in
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "jane@example.com",
+  "password": "Passw0rd!"
+}
+
+### Current user profile
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{token}}

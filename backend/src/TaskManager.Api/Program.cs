@@ -1,23 +1,77 @@
-var builder = WebApplication.CreateBuilder(args);
+using Serilog;
+using TaskManager.Api.Extensions;
+using TaskManager.Api.Middleware;
+using TaskManager.Application;
+using TaskManager.Application.Common;
+using TaskManager.Infrastructure;
+using TaskManager.Infrastructure.Persistence;
 
-// Add services to the container.
+// Bootstrap logger captures start-up errors before configuration is loaded.
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
 
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
-
-var app = builder.Build();
-
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+try
 {
-    app.MapOpenApi();
+    var builder = WebApplication.CreateBuilder(args);
+
+    // Machine-local, git-ignored settings (JWT key, admin seed, local DB path).
+    // Environment variables are re-added so they still take precedence.
+    builder.Configuration
+        .AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true)
+        .AddEnvironmentVariables();
+
+    builder.Host.UseSerilog((context, services, configuration) => configuration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext());
+
+    builder.Services
+        .AddApplication()
+        .AddInfrastructure(builder.Configuration)
+        .AddApiServices(builder.Configuration);
+
+    var app = builder.Build();
+
+    app.UseExceptionHandler();
+    app.UseSerilogRequestLogging(options => options.EnrichDiagnosticContext = (diagnostics, httpContext) =>
+        diagnostics.Set("UserId", httpContext.User.FindFirst(AppClaimTypes.UserId)?.Value ?? "anonymous"));
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapOpenApi().AllowAnonymous();
+    }
+    else
+    {
+        app.UseHsts();
+        app.UseHttpsRedirection();
+    }
+
+    app.UseCors(ServiceCollectionExtensions.CorsPolicyName);
+    app.UseAuthentication();
+    app.UseMiddleware<UserLogContextMiddleware>();
+    app.UseAuthorization();
+    app.MapControllers();
+
+    await using (var scope = app.Services.CreateAsyncScope())
+    {
+        var initializer = scope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
+        await initializer.InitializeAsync(app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"));
+    }
+
+    Log.Information("TaskManager API starting");
+    await app.RunAsync();
+}
+catch (Exception ex) when (ex is not HostAbortedException)
+{
+    // HostAbortedException is thrown on purpose by EF Core design-time tools; it is not a failure.
+    Log.Fatal(ex, "TaskManager API terminated unexpectedly");
+    throw;
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
 }
 
-app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
-app.MapControllers();
-
-app.Run();
+/// <summary>Exposed for integration testing (WebApplicationFactory).</summary>
+public partial class Program;
