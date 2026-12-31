@@ -94,6 +94,19 @@ public class AuthServiceTests
         Assert.Equal("Invalid email or password.", ex.Message);
     }
 
+    [Theory]
+    [InlineData(" a ")]
+    [InlineData("    ")]
+    public async Task RegisterAsync_NameTooShortAfterTrimming_ThrowsValidation(string fullName)
+    {
+        var request = new RegisterRequest { FullName = fullName, Email = "jane@example.com", Password = "Passw0rd!" };
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => _sut.RegisterAsync(request));
+
+        Assert.Contains(nameof(RegisterRequest.FullName), ex.Errors.Keys);
+        _users.Verify(u => u.AddAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Fact]
     public async Task RegisterAsync_NullRequest_ThrowsArgumentNull()
     {

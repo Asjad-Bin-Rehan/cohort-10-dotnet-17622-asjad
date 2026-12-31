@@ -33,6 +33,7 @@ try
 
     var app = builder.Build();
 
+    // Outer handler: fallback for failures in early middleware (e.g. authentication).
     app.UseExceptionHandler();
     app.UseSerilogRequestLogging(options => options.EnrichDiagnosticContext = (diagnostics, httpContext) =>
         diagnostics.Set("UserId", httpContext.User.FindFirst(AppClaimTypes.UserId)?.Value ?? "anonymous"));
@@ -50,6 +51,10 @@ try
     app.UseCors(ServiceCollectionExtensions.CorsPolicyName);
     app.UseAuthentication();
     app.UseMiddleware<UserLogContextMiddleware>();
+
+    // Inner handler: turns application errors into responses *inside* the request-logging and user-context
+    // scopes, so request logs record the real status code (e.g. 401, not 500) and error logs keep the UserId.
+    app.UseExceptionHandler();
     app.UseAuthorization();
     app.MapControllers();
 

@@ -10,6 +10,8 @@ namespace TaskManager.Application.Auth;
 public sealed class AuthService : IAuthService
 {
     private const string InvalidCredentialsMessage = "Invalid email or password.";
+    private const int FullNameMinLength = 2;
+    private const int FullNameMaxLength = 100;
 
     private readonly IUserRepository _users;
     private readonly IPasswordHasher _passwordHasher;
@@ -35,6 +37,14 @@ public sealed class AuthService : IAuthService
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        var fullName = (request.FullName ?? string.Empty).Trim();
+        if (fullName.Length is < FullNameMinLength or > FullNameMaxLength)
+        {
+            throw new ValidationException(
+                nameof(RegisterRequest.FullName),
+                $"Full name must be between {FullNameMinLength} and {FullNameMaxLength} characters.");
+        }
+
         var email = NormalizeEmail(request.Email);
         if (await _users.EmailExistsAsync(email, cancellationToken))
         {
@@ -44,7 +54,7 @@ public sealed class AuthService : IAuthService
         var user = new User
         {
             Id = Guid.NewGuid(),
-            FullName = request.FullName.Trim(),
+            FullName = fullName,
             Email = email,
             Role = UserRole.User,
             CreatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime,

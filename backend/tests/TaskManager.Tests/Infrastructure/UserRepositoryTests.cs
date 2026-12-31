@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+using TaskManager.Application.Exceptions;
 using TaskManager.Infrastructure.Repositories;
 using TaskManager.Tests.TestUtilities;
 
@@ -29,14 +29,14 @@ public sealed class UserRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task AddAsync_DuplicateEmail_ViolatesUniqueIndex()
+    public async Task AddAsync_DuplicateEmail_ThrowsConflict()
     {
         await using var context = _database.CreateContext();
         var repository = new UserRepository(context);
         await repository.AddAsync(TestData.User("dup@example.com"));
 
         await using var secondContext = _database.CreateContext();
-        await Assert.ThrowsAsync<DbUpdateException>(
+        await Assert.ThrowsAsync<ConflictException>(
             () => new UserRepository(secondContext).AddAsync(TestData.User("dup@example.com")));
     }
 

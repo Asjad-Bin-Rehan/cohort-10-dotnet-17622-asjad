@@ -55,11 +55,22 @@ public sealed class DatabaseInitializer
             return;
         }
 
+        var adminEmail = _seed.AdminEmail.Trim().ToLowerInvariant();
+        if (await _db.Users.AnyAsync(u => u.Email == adminEmail, cancellationToken))
+        {
+            // Never silently promote an existing account. An admin can be assigned via the role endpoint instead,
+            // or Seed:AdminEmail can be changed to an unused address.
+            _logger.LogWarning(
+                "Seed:AdminEmail is already used by a non-admin account; skipping admin seeding. "
+                + "Change Seed:AdminEmail or promote an account manually");
+            return;
+        }
+
         var admin = new User
         {
             Id = Guid.NewGuid(),
             FullName = _seed.AdminFullName,
-            Email = _seed.AdminEmail.Trim().ToLowerInvariant(),
+            Email = adminEmail,
             Role = UserRole.Admin,
             CreatedAtUtc = _timeProvider.GetUtcNow().UtcDateTime,
         };

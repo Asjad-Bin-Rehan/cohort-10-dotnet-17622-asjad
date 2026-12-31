@@ -18,8 +18,14 @@ Prerequisites: .NET 9 SDK, SQL Server LocalDB (or any SQL Server), `dotnet-ef` t
    Then set in `appsettings.Local.json`:
    - `Jwt:Key`: a random secret of at least 32 characters.
    - `Seed:AdminEmail` / `Seed:AdminPassword`: the initial admin account, created on first start.
-   - `ConnectionStrings:DefaultConnection` (optional): override the database connection, e.g. use
-     `AttachDbFilename` to keep the database file on a specific drive.
+   - `ConnectionStrings:DefaultConnection` (optional): the default is LocalDB (see `appsettings.json`). To keep the
+     database file in a specific folder, add an override with `AttachDbFilename`. The folder must already exist:
+
+     ```json
+     "ConnectionStrings": {
+       "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=TaskManagerDb;AttachDbFilename=C:\\data\\TaskManagerDb.mdf;Trusted_Connection=True;TrustServerCertificate=True"
+     }
+     ```
 
    Every setting can also be supplied as an environment variable (e.g. `Jwt__Key`).
 

@@ -147,7 +147,7 @@ Because the PRs are stacked, PR 2 also shows PR 1's commits until PR 1 is merged
 - **Disk: use only the D: drive (C: is nearly full).** `NUGET_PACKAGES=D:\dev-cache\nuget\packages`, `NUGET_HTTP_CACHE_PATH=D:\dev-cache\nuget\http-cache` (user env var), and the npm cache is `D:\dev-cache\npm-cache` (via `~/.npmrc`). Don't run Docker images (SonarQube) or install global tools that write to C: without asking.
 - Secrets live in the **git-ignored** `backend/src/TaskManager.Api/appsettings.Local.json` (JWT key, admin seed, connection string). The template is `appsettings.Local.example.json`.
 - The database is LocalDB `TaskManagerDb` with its file at `D:\dev-cache\localdb\TaskManagerDb.mdf` (via `AttachDbFilename`).
-- Local dev admin: `admin@taskmanager.local` / `Admin@12345` (local only).
+- Local dev admin credentials: see `Seed:*` in the git-ignored `appsettings.Local.json` (never write them in committed files).
 - After adding a migration, **rebuild before `dotnet run --no-build`**. Otherwise the new migration isn't in the binaries and the database is created empty.
 
 ## Next steps
